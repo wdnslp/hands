@@ -28,7 +28,7 @@ claude mcp add -s user hands -- C:\hands\hands.exe
 
 ## <img src="promo/icons/lightbulb.svg" width="30" align="absmiddle" alt=""> How to use it
 
-<img src="promo/icons/desktop_windows.svg" width="20" align="absmiddle" alt=""> Move the agents' programs to a second monitor,
+<img src="promo/icons/desktop_windows.svg" width="20" align="absmiddle" alt=""> Move agent windows to a second monitor,
 
 <img src="promo/icons/layers.svg" width="20" align="absmiddle" alt=""> or just cover them with your own window. No need to minimize.
 
