@@ -26,11 +26,19 @@ claude mcp add -s user hands -- C:\hands\hands.exe
 
 > Use hands in my FL Studio and make a beat.
 
+## <img src="promo/icons/lightbulb.svg" width="30" align="absmiddle" alt=""> How to use it
+
+<img src="promo/icons/desktop_windows.svg" width="20" align="absmiddle" alt=""> Move the agents' programs to a second monitor,
+
+<img src="promo/icons/layers.svg" width="20" align="absmiddle" alt=""> or just cover them with your own window. No need to minimize.
+
+<img src="promo/icons/stadia_controller.svg" width="20" align="absmiddle" alt=""> Then work or play while the agents do their thing.
+
 ## <img src="promo/icons/info.svg" width="30" align="absmiddle" alt=""> Good to know
 
 <img src="promo/icons/apps.svg" width="20" align="absmiddle" alt=""> All programs are open to it. Close some in [programs.txt](programs.txt).
 
-<img src="promo/icons/sports_esports.svg" width="20" align="absmiddle" alt=""> Close games with anti-cheat, they may ban you.
+<img src="promo/icons/sports_esports.svg" width="20" align="absmiddle" alt=""> Never point it at a game with anti-cheat: you may get banned.
 
 <img src="promo/icons/stop_circle.svg" width="20" align="absmiddle" alt=""> No stop key: interrupt the Claude session.
 
