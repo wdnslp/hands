@@ -1,0 +1,4 @@
+c=lambda x,y,b=0:a.click(X+x,Y+y,b)
+c(1200,700); time.sleep(.3); a.key('ctrl+w'); time.sleep(.5)
+for x,y in [(393,185),(593,185),(593,305),(393,305),(393,185)]: c(x,y); time.sleep(.1)
+c(393,185,1); time.sleep(.2); a.key('esc'); time.sleep(.3); c(1200,700); time.sleep(.2); H.shot((X,Y,R,B)).save('../altium_agent.png'); a.key('ctrl+s'); time.sleep(1.5)

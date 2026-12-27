@@ -1,0 +1,4 @@
+   9618.4 agent worked 6.6 s on the real desktop; samples=2368; real foreground window was mine in 0 of them; real cursor was at the agent's spot in 0 of them; foreground changes made by anyone: 0
+   9618.6 RESULT 13 real desktop: rename OK, new folder OK
+   8613.4 agent worked 5.7 s on the real desktop; samples=1514; real foreground window was mine in 0 of them; real cursor was at the agent's spot in 0 of them; foreground changes made by anyone: 6
+   8614.5 RESULT 13 real desktop: rename OK, new folder OK

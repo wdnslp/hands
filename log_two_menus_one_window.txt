@@ -1,0 +1,67 @@
+      8.1 hooks installed: 33
+    378.0 explorer view hosted, hr=0
+   3787.6 [USER] opens a context menu, own menu thread, owner=0000000000380928
+   4205.9 user menu open=1, now the agent right-clicks
+   4206.1       trace send 0084 to 00000000000D08A2 wp=0 lp=1770176
+   4206.1       trace send 0020 to 00000000000D08A2 wp=d08a2 lp=2000001
+   4206.1       trace GetCursorPos
+   4206.2       trace send 0200 to 00000000000D08A2 wp=0 lp=12f0131
+   4216.2       trace send 0084 to 00000000000D08A2 wp=0 lp=fa00f7
+   4216.3       trace send 0020 to 00000000000D08A2 wp=d08a2 lp=2000001
+   4216.3       trace GetCursorPos
+   4216.3       trace send 0200 to 00000000000D08A2 wp=0 lp=b200b2
+   4226.9       trace send 0084 to 00000000000D08A2 wp=0 lp=7d0078
+   4227.2       trace send 0020 to 00000000000D08A2 wp=d08a2 lp=2000001
+   4227.2       trace GetCursorPos
+   4227.2       trace send 0200 to 00000000000D08A2 wp=0 lp=350033
+   4227.7       trace SetTimer hwnd=00000000000D08A2 id=7d1 1000 ms world=AGENT
+   4227.8       trace SetTimer 00000000000D08A2 id=7d1 1000 ms
+   4227.8       trace main loop gets 000f wp=0 for 00000000000D08A2 DirectUIHWND
+   4228.2       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4228.2       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4237.6       trace send 0084 to 00000000000D08A2 wp=0 lp=7d0078
+   4237.6       trace send 0021 to 00000000000D08A2 wp=790944 lp=2040001
+   4237.6       trace GetCursorPos
+   4237.6       trace send 0020 to 00000000000D08A2 wp=d08a2 lp=2040001
+   4237.6       trace GetCursorPos
+   4237.6       trace send 0204 to 00000000000D08A2 wp=2 lp=350033
+   4237.7       trace GetMessagePos
+   4237.7       trace SetTimer hwnd=0000000000090970 id=3 100 ms world=AGENT
+   4237.7       trace SetTimer 0000000000090970 id=3 100 ms
+   4237.8       trace SetCapture 00000000000D08A2
+   4238.2       trace PostMessage 04a3 to 0000000000380928, stays in this hand's world
+   4238.4       trace main loop gets 000f wp=0 for 00000000000D08A2 DirectUIHWND
+   4238.8       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4238.8       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.0       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.0       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.1       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.1       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.3       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.3       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.4       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.4       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.6       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4239.6       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4267.8       trace send 0205 to 00000000000D08A2 wp=0 lp=350033
+   4267.9       trace ReleaseCapture
+   4267.9       trace send 0215 to 00000000000D08A2 wp=0 lp=0
+   4267.9       trace GetCursorPos
+   4268.1       trace SetFocus 00000000000D08A2 DirectUIHWND world=AGENT
+   4268.1       trace send 0007 to 00000000000D08A2 wp=0 lp=0
+   4268.1       trace PostMessage 04d4 to 00000000000D08A2, stays in this hand's world
+   4268.2       trace PostMessage 007b to 00000000000D08A2, stays in this hand's world
+   4268.3       trace main loop gets 000f wp=0 for 00000000000D08A2 DirectUIHWND
+   4268.6       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4268.7       trace SetTimer hwnd=0000000000000000 id=6105 5000 ms world=none
+   4344.1       trace GetMessagePos
+   4990.4       trace main loop gets 0113 wp=60fb for 0000000000000000 
+   4990.7       trace SetTimer hwnd=0000000000000000 id=0 1000 ms world=none
+   5980.8       trace main loop gets 0113 wp=60fa for 0000000000000000 
+   5980.9       trace SetTimer hwnd=0000000000000000 id=0 1000 ms world=none
+   6768.6 agent menu=0 st=0 inCom=0 posted=0 q=0; user st=2 inCom=0
+   6774.0 [USER] menu closed, result=0
+   8279.3 after the user closed his menu: agent menu=0
+   8279.3 [USER] events=16, wait before handling: average 0.07 ms, worst 0.4 ms
+   8279.3 [AGENT] events=5, wait before handling: average 0.02 ms, worst 0.0 ms
+   8279.3 done

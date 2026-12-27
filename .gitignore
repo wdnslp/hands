@@ -1,0 +1,23 @@
+# профили браузеров агентов: чужие данные, не хранить
+browser/
+# сборка и временное
+rust/target/
+rust/tests/out/
+layer/log/
+layer/tmp/
+layer/*.obj
+layer/*.map
+layer/*.lib
+layer/*.exp
+layer/mcp_err.txt
+layer/hands64_old*.dll
+hands_old*.exe
+*.busy-*
+__pycache__/
+# папка, которую тесты каждый раз создают заново
+explorer_test/
+# старые тестовые скриншоты: только на диске
+*.png
+!promo/*.png
+# личные курсоры владельца: включаются этим файлом, в репозиторий не идут
+my_cursors.txt

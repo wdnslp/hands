@@ -1,0 +1,12 @@
+   9541.3 user held the button 6313..9241 ms, agent worked 6489..8579 ms
+   9541.6 RESULT 14 warm menu, same window: OK
+   9541.8 [USER] events=154, wait before handling: average 3.90 ms, worst 130.5 ms
+   9541.8 [AGENT] events=45, wait before handling: average 3.07 ms, worst 49.4 ms
+   9248.9 user held the button 6051..8947 ms, agent worked 6250..8178 ms
+   9249.2 RESULT 14 warm menu, same window: OK
+   9249.4 [USER] events=154, wait before handling: average 1.36 ms, worst 71.7 ms
+   9249.4 [AGENT] events=45, wait before handling: average 1.95 ms, worst 42.1 ms
+   9102.4 user held the button 5917..8802 ms, agent worked 6114..8018 ms
+   9102.7 RESULT 14 warm menu, same window: OK
+   9102.9 [USER] events=154, wait before handling: average 1.27 ms, worst 41.8 ms
+   9102.9 [AGENT] events=45, wait before handling: average 2.12 ms, worst 44.1 ms

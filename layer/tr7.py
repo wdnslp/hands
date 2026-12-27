@@ -1,0 +1,4 @@
+import sys,os,time,ctypes as C; sys.path.insert(0,r'U:\many-hands\layer'); sys.stdout.reconfigure(encoding='utf8')
+src=open(r'U:\many-hands\layer\mc.py',encoding='utf8').read().replace("[sys.executable,r'U:\\many-hands\\hands_mcp.py']","[r'U:\\many-hands\\hands.exe']"); exec(src); import hands as H
+S=lambda a,**k:dict(action=a,**k); W=H.W; w=H.Watch(); w.start(); m=MC(); print(m('open_program',program='altium',file=r'U:\many-hands\altium_test\HandsTest.PrjPcb')); h=int([l for l in m('list_windows')[0].split('\n') if 'altium' in l][0].split()[1].rstrip(':'))
+H.u.ShowWindow(W.HWND(h),4); H.u.SetWindowPos(W.HWND(h),W.HWND(0),1960,40,2480,1300,0x10); time.sleep(4); print('window',H.rect(h)); print(m('look',png='r1.png') if 1 else 0); print('fg',w.end()[1]); open('sess.txt','w').write(str(h)); m.end()

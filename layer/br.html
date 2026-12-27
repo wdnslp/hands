@@ -1,0 +1,3 @@
+<!doctype html><meta charset=utf8><title>hands page</title><style>body{font:18px sans-serif;margin:20px;height:3000px}#d{width:80px;height:60px;background:orange;position:absolute;left:40px;top:260px}</style>
+<input id=t style="width:300px;font-size:18px"> <button id=b onclick="n++;s()">button</button> <select id=c onchange="s()"><option>one<option>two<option>three</select><p id=o></p><div id=d></div>
+<script>let n=0,g=0;function s(){document.title='P '+t.value+' |b'+n+' |'+c.value+' |d'+d.offsetLeft+' |y'+Math.round(scrollY)};t.oninput=s;onscroll=s;d.onpointerdown=e=>{g=e.clientX-d.offsetLeft;d.setPointerCapture(e.pointerId)};d.onpointermove=e=>{if(g){d.style.left=e.clientX-g+'px';s()}};d.onpointerup=e=>{g=0;s()};s()</script>
