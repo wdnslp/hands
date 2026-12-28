@@ -1,6 +1,0 @@
-<!doctype html><meta charset=utf8><title>S b0</title><style>body{font:18px sans-serif;margin:20px;height:2000px}#d{width:80px;height:60px;background:orange;position:absolute;left:40px;top:260px}</style>
-<button id=b onclick="n++;s()" style="position:absolute;left:300px;top:20px;width:120px;height:40px">button</button><div id=d></div>
-<script>let n=0,g='ask';function s(){document.title='S b'+n+' geo='+g}
-// a heavy page: every key costs it time before the browser gets the key back
-onkeydown=e=>{let t=performance.now();while(performance.now()-t<120);}
-navigator.geolocation.getCurrentPosition(()=>{g='yes';s()},()=>{g='no';s()});s()</script>

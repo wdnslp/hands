@@ -1,1 +1,0 @@
-Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'many-hands.browser' -and $_.Name -in 'chrome.exe','msedge.exe' -and $_.CommandLine -notmatch '--type=' } | % { $_.Name + ' ' + $_.ProcessId; Stop-Process -Id $_.ProcessId -Force }

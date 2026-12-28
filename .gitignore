@@ -1,6 +1,6 @@
-# профили браузеров агентов: чужие данные, не хранить
+# agents' browser profiles: private data, never store
 browser/
-# сборка и временное
+# build output and temporary files
 rust/target/
 rust/tests/out/
 layer/log/
@@ -14,10 +14,10 @@ layer/hands64_old*.dll
 hands_old*.exe
 *.busy-*
 __pycache__/
-# папка, которую тесты каждый раз создают заново
+# folder the tests create anew each time
 explorer_test/
-# старые тестовые скриншоты: только на диске
+# old test screenshots: on disk only
 *.png
 !promo/*.png
-# личные курсоры владельца: включаются этим файлом, в репозиторий не идут
+# owner's own cursors: this file turns them on, not in the repo
 my_cursors.txt
