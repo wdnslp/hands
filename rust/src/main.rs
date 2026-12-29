@@ -1,6 +1,8 @@
 //! MCP server over stdio. The main thread only reads and answers small questions; every agent (the argument "agent") has a worker thread
 //! with its own cursor, window and clipboard, so agents of one session work at the same time, and a closed stdin or a cancelled call is noticed in the middle of an action and nothing stays pressed.
+#![recursion_limit = "256"]
 mod arrow;
+mod buttons;
 mod clip;
 mod hand;
 mod tools;

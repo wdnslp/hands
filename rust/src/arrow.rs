@@ -265,53 +265,78 @@ pub fn cursor(which: usize, c: [u8; 3], size: i32) -> (Pic, (i32, i32)) {
     let mut a = owners(which, c, size);
     (a.frames.swap_remove(0).0, a.hot)
 }
-/// The agent's name under the cursor: the message font of Windows in its own size, on a plate with the same black outline as the cursor.
-fn label(name: &str, c: [u8; 3], z: f32) -> Pic {
-    const OUTLINE: f32 = 1.3; // measured on the owner's 32 px arrow
+/// The agent's name under the cursor, on a plate with the outline and the soft shadow of the owner's arrow; and the margin the shadow takes.
+/// Windows fits small letters to whole pixels, which looks ragged: they are drawn many times bigger and reduced.
+fn label(name: &str, c: [u8; 3], z: f32) -> (Pic, i32) {
+    const OUTLINE: f32 = 1.28; // measured on the owner's 32 px arrow, as are the soft edge and the shadow
+    const SOFT: f32 = 1.35;
     let t: Vec<u16> = name.encode_utf16().collect();
+    let big = if z < 2.0 { 8 } else { 4 };
     unsafe {
         let mut m = NONCLIENTMETRICSW { cbSize: size_of::<NONCLIENTMETRICSW>() as u32, ..Default::default() };
-        SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, m.cbSize, &mut m as *mut _ as _, 0, (96.0 * z).round() as u32);
-        m.lfMessageFont.lfQuality = ANTIALIASED_QUALITY as _; // ClearType needs a solid background, the plate floats over anything
-        let f = CreateFontIndirectW(&m.lfMessageFont);
+        SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, m.cbSize, &mut m as *mut _ as _, 0, 96);
+        let mut face = m.lfMessageFont;
+        face.lfHeight = (face.lfHeight as f32 * z * big as f32).round() as i32;
+        face.lfWeight = 600;
+        let of = String::from_utf16_lossy(&face.lfFaceName);
+        if of.trim_end_matches('\0') == "Segoe UI" {
+            // its semibold cut is a family of its own
+            face.lfWeight = 400;
+            let semi = wide("Segoe UI Semibold");
+            face.lfFaceName[..semi.len()].copy_from_slice(&semi);
+        }
+        face.lfQuality = ANTIALIASED_QUALITY as _; // ClearType needs a solid background, the plate floats over anything
+        let f = CreateFontIndirectW(&face);
         let dc = CreateCompatibleDC(std::ptr::null_mut());
         let old = SelectObject(dc, f);
         let mut s = SIZE::default();
         GetTextExtentPoint32W(dc, t.as_ptr(), t.len() as i32, &mut s);
         SelectObject(dc, old);
         DeleteDC(dc);
-        let (px, py) = ((8.0 * z).round() as i32, (3.0 * z).round() as i32);
-        let (w, h) = (s.cx + 2 * px, s.cy + 2 * py);
+        let (px, py, edge) = (9.0 * z, 3.5 * z, (5.0 * z).ceil() as i32);
+        let (iw, ih) = ((s.cx as f32 / big as f32 + 2.0 * px).ceil() as i32, (s.cy as f32 / big as f32 + 2.0 * py).round() as i32);
+        let (w, h) = (iw + 2 * edge, ih + 2 * edge);
         let mut p = Pic::new(w, h);
-        if let Some(mut d) = Dib::new(w, h) {
+        if let Some(mut d) = Dib::new(iw * big, ih * big) {
             let old = SelectObject(d.dc, f);
             SetBkMode(d.dc, TRANSPARENT as _);
             SetTextColor(d.dc, 0xFFFFFF);
-            TextOutW(d.dc, px, py, t.as_ptr(), t.len() as i32);
+            TextOutW(d.dc, (iw * big - s.cx) / 2, (ih * big - s.cy) / 2, t.as_ptr(), t.len() as i32);
             let light = c[0] as f32 * 0.3 + c[1] as f32 * 0.59 + c[2] as f32 * 0.11;
             let ink = if light > 100.0 { 0.0 } else { 255.0 };
-            let (line, round) = (OUTLINE * z, 6.0 * z);
+            let (hx, hy, round) = (iw as f32 / 2.0 + 0.27, ih as f32 / 2.0 + 0.27, 7.0 * z);
+            // distance inwards from the edge of the rounded plate
+            let inside = |x: f32, y: f32| {
+                let (qx, qy) = (x.abs() - hx + round, y.abs() - hy + round);
+                round - qx.max(0.0).hypot(qy.max(0.0)) - qx.max(qy).min(0.0)
+            };
             let cover = d.px();
             for y in 0..h {
                 for x in 0..w {
-                    // distance inwards from the edge of the rounded plate
-                    let (hx, hy) = (w as f32 / 2.0, h as f32 / 2.0);
-                    let (qx, qy) = ((x as f32 + 0.5 - hx).abs() - hx + round, (y as f32 + 0.5 - hy).abs() - hy + round);
-                    let inside = round - qx.max(0.0).hypot(qy.max(0.0)) - qx.max(qy).min(0.0);
-                    let a = (inside + 0.5).clamp(0.0, 1.0);
-                    let body = (inside - line + 0.5).clamp(0.0, 1.0);
+                    let (fx, fy) = (x as f32 + 0.5 - w as f32 / 2.0, y as f32 + 0.5 - h as f32 / 2.0);
+                    let e = inside(fx, fy);
+                    let a = (e + 0.5).clamp(0.0, 1.0);
+                    let body = ((e - OUTLINE * z) / SOFT + 0.5).clamp(0.0, 1.0);
+                    let far = (-inside(fx - 0.7 * z, fy - 0.8 * z)).max(0.0) / (1.9 * z);
+                    let shade = 0.22 * (-far * far).exp();
+                    let (tx, ty) = (x - edge, y - edge);
+                    let k = if tx >= 0 && ty >= 0 && tx < iw && ty < ih {
+                        let sum: u32 = (0..big).flat_map(|v| (0..big).map(move |u| (v, u))).map(|(v, u)| cover[(((ty * big + v) * iw * big + tx * big + u) * 4 + 1) as usize] as u32).sum();
+                        sum as f32 / (big * big * 255) as f32
+                    } else {
+                        0.0
+                    };
                     let i = ((y * w + x) * 4) as usize;
-                    let k = cover[i + 1] as f32 / 255.0;
                     for q in 0..3 {
                         p.px[i + q] = ((c[2 - q] as f32 * (1.0 - k) + ink * k) * body * a).round() as u8;
                     }
-                    p.px[i + 3] = (a * 255.0).round() as u8;
+                    p.px[i + 3] = ((a + shade * (1.0 - a)) * 255.0).round() as u8;
                 }
             }
             SelectObject(d.dc, old);
         }
         DeleteObject(f);
-        p
+        (p, edge)
     }
 }
 
@@ -508,11 +533,14 @@ impl Arrow {
     }
 
     fn run(&self, name: &str, c: [u8; 3]) {
-        unsafe extern "system" fn woke(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {}
+        thread_local!(static FRONT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }); // another window has come to the front
+        unsafe extern "system" fn woke(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
+            FRONT.with(|f| f.set(true));
+        }
         unsafe {
             let mut z = 1.0f32;
             // o: where the cursor's tip is inside the overlay window
-            let sizes = |z: f32| { let (o, s) = ((36.0 * z) as i32, (cursor_size() as f32 * z) as i32); (o, s, o + s + (150.0 * z) as i32, o + s + (34.0 * z) as i32) };
+            let sizes = |z: f32| { let (o, s) = ((36.0 * z) as i32, (cursor_size() as f32 * z) as i32); (o, s, o + s + (200.0 * z) as i32, o + s + (34.0 * z) as i32) };
             let (mut o, mut size, mut w, mut h) = sizes(z);
             let style = WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_TOPMOST;
             let win = CreateWindowExW(style, wide("Static").as_ptr(), std::ptr::null(), WS_POPUP, 0, 0, w, h, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null());
@@ -526,6 +554,8 @@ impl Arrow {
             let (mut drawn, mut shown) = (None, None); // what the bitmap holds; where it is on the screen
             let long_ago = Instant::now().checked_sub(IDLE).unwrap_or_else(Instant::now);
             let mut hits = 0;
+            let mut climbed = long_ago;
+            let trace = std::env::var_os("HANDS_TRACE").is_some();
             let (mut used, mut looked, mut seen_at, mut vis) = (Instant::now(), long_ago, None, false);
             let (mut set, mut set_at, mut calm) = (0u64, long_ago, 0u64); // the program's shape: the newest, since when, the one that counts
             let (mut shape, mut shape_at) = (0u64, long_ago); // what is shown, since when: the start of its animation
@@ -561,20 +591,27 @@ impl Arrow {
                     used = now;
                 }
                 // only over the program the agent works in, never over the human's game
-                if now - looked > Duration::from_millis(60) {
+                if FRONT.with(|f| f.replace(false)) || now - looked > Duration::from_millis(12) {
                     let mut q = 0;
                     GetWindowThreadProcessId(WindowFromPoint(POINT { x: p.0, y: p.1 }), &mut q);
-                    vis = q == self.pid.load(SeqCst) && now - used < IDLE;
+                    let was = vis;
+                    vis = q == self.pid.load(SeqCst) && now - used < IDLE && !crate::win::hidden(WindowFromPoint(POINT { x: p.0, y: p.1 }) as _);
                     (looked, seen_at) = (now, Some(p));
-                    if vis {
+                    if was != vis && trace {
+                        eprintln!("arrow {vis} {}", std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_millis()));
+                    }
+                    if vis && (!was || now - climbed > Duration::from_millis(100)) {
+                        climbed = now;
                         // a menu that opened after the click lies on top of everything: climb over it again
                         SetWindowPos(win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
                     }
                 }
                 let mut wait = if seen_at != Some(p) {
-                    61 // moved since the last look at what lies under the tip
-                } else if vis || now - used < IDLE {
-                    250 // somebody may put a window over this spot
+                    13 // moved since the last look at what lies under the tip
+                } else if vis {
+                    16 // the human may put a window over this spot: then it has to go at once
+                } else if now - used < IDLE {
+                    100
                 } else {
                     INFINITE
                 };
@@ -635,7 +672,7 @@ impl Arrow {
                     b.fill(0);
                     pic.over(b, w, h, o - hs.0, o - hs.1);
                     if bold > 0 {
-                        plate.faded(bold as u32 * 32).over(b, w, h, o + size / 2 + 2, o + size - (10.0 * z) as i32);
+                        plate.0.faded(bold as u32 * 32).over(b, w, h, o + size / 2 + 2 - plate.1, o + size - (10.0 * z) as i32 - plate.1);
                     }
                 }
                 if key != drawn || shown != Some((p, vis)) {
@@ -676,7 +713,8 @@ mod tests {
                 let (x, y) = (12 + i * 124, [10, 120, 270][row]);
                 let (p, _) = cursor(0, COLORS[i as usize], s);
                 p.over(&mut b, w, h, x, y);
-                label(&format!("Claude {}", i + 1), COLORS[i as usize], z).over(&mut b, w, h, x + s / 2 + 2, y + s - (4.0 * z) as i32);
+                let (l, m) = label(&format!("Claude {}", i + 1), COLORS[i as usize], z);
+                l.over(&mut b, w, h, x + s / 2 + 2 - m, y + s - (10.0 * z) as i32 - m);
             }
         }
         std::fs::write(std::env::var("OUT").unwrap(), crate::view::png(&b, w as usize, h as usize)).unwrap();

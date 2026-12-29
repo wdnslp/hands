@@ -2,6 +2,4 @@
 # The line "* = *" opens ALL programs. Remove it and only the ones listed below stay open.
 # To close one program: ! name = path to exe. For example a game with anti-cheat: ! dota = C:\...\dota2.exe
 * = *
-altium = U:\progfiles\altium\X2.EXE
 explorer = C:\Windows\explorer.exe
-paint = C:\Program Files\WindowsApps\Microsoft.Paint_11.2609.441.0_x64__8wekyb3d8bbwe\PaintApp\mspaint.exe

@@ -28,12 +28,15 @@ Open a new session and say:
 
 ## <img src="promo/icons/lightbulb.png" width="40" align="absmiddle" alt=""> How to use it
 
-Move agent windows to a second monitor, or just cover them with your own window. No need to minimize. Then work or play while the agents do their thing.
+Programs that agents open stay out of your sight: you only see a new taskbar button. Click it when you want to watch, put the window where you like, cover it or minimize it. The agents keep working while you work or play.
+
+Agents press buttons by name where a program has them, and look at pictures where it does not. That takes far fewer tokens than pictures alone.
 
 ## <img src="promo/icons/info.png" width="40" align="absmiddle" alt=""> Good to know
 
 - All programs are open to it. Close some in [programs.txt](programs.txt).
 - Never point it at a game with anti-cheat: you may get banned.
 - No stop key: interrupt the Claude session.
+- After an update, restart Claude and the programs agents have worked in.
 - Passwords on screen are not hidden from it.
 - Your own cursors instead of the standard ones: put an empty `my_cursors.txt` next to `hands.exe`.

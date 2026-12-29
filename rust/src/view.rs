@@ -7,6 +7,11 @@ use windows_sys::Win32::Graphics::Gdi::{BitBlt, GetWindowDC, ReleaseDC, SRCCOPY}
 use windows_sys::Win32::Storage::Xps::PrintWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
+thread_local!(static OWN: std::cell::RefCell<Vec<Wnd>> = const { std::cell::RefCell::new(vec![]) });
+/// The further main windows the program has opened for this agent.
+pub fn own(v: Vec<Wnd>) {
+    OWN.with(|o| *o.borrow_mut() = v);
+}
 /// The windows to show, the topmost first: the main window with the menus, dialogs and hints above it.
 pub fn parts(top: &mut Wnd, pid: u32) -> Result<Vec<Wnd>, String> {
     if unsafe { IsWindow(hwnd(*top)) } == 0 {
@@ -16,7 +21,9 @@ pub fn parts(top: &mut Wnd, pid: u32) -> Result<Vec<Wnd>, String> {
     if top == 0 {
         return Err("the program has no window any more".into());
     }
-    let all = win::windows(pid);
+    win::wake(top); // the human may minimize it at any moment
+    let mut all = win::windows(pid);
+    OWN.with(|o| all.retain(|w| *w == top || o.borrow().contains(&win::root_owner(*w)) || !win::sibling(*w, top))); // somebody else's work
     let end = all.iter().position(|w| *w == top).map_or(all.len(), |i| i + 1);
     let shown = |w: &Wnd| {
         let r = rect(*w);
@@ -43,9 +50,13 @@ pub fn parts(top: &mut Wnd, pid: u32) -> Result<Vec<Wnd>, String> {
         }
         out.retain(|w| near.contains(w));
     }
+    if out.is_empty() {
+        out.push(main); // hidden for a moment, for example while the human minimizes it
+    }
     Ok(out)
 }
 
+pub const CELL: usize = 8;
 const TILE: usize = 32;
 
 /// Holds the big buffers of one look; dropped as soon as the picture is made.
@@ -126,6 +137,23 @@ impl Camera {
             }
         }
     }
+    /// The mean colour of every 8 x 8 cell: tells what the eye can see. Letters drawn again with other soft edges do not count.
+    pub fn cells(&self) -> Vec<[u8; 3]> {
+        let w = self.at.w().max(1) as usize;
+        let (across, h) = (w.div_ceil(CELL), self.px.len() / 4 / w);
+        let mut sum = vec![[0u32; 4]; across * h.div_ceil(CELL)];
+        for (y, row) in self.px.chunks_exact(w * 4).enumerate() {
+            for (s, c) in sum[y / CELL * across..].iter_mut().zip(row.chunks(CELL * 4)) {
+                for p in c.chunks_exact(4) {
+                    for k in 0..3 {
+                        s[k] += p[k] as u32;
+                    }
+                    s[3] += 1;
+                }
+            }
+        }
+        sum.iter().map(|s| std::array::from_fn(|k| (s[k] / s[3].max(1)) as u8)).collect()
+    }
     /// A fingerprint of every 32 x 32 tile.
     pub fn tiles(&self) -> Vec<u64> {
         let w = self.at.w().max(1) as usize;
@@ -185,6 +213,9 @@ pub fn settle(top: &mut Wnd, pid: u32, pace: &Pace) -> Result<Still, String> {
     let mut last = None;
     loop {
         // a busy window thread answers late: then it is still working on the action
+        if unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(hwnd(*top)) } == 0 && win::guest(*top).is_some() {
+            return Ok(Still { calm: false }); // a dialog of another process: the hand has to go there first
+        }
         let mut r = 0usize;
         let busy = unsafe { SendMessageTimeoutW(hwnd(*top), WM_NULL, 0, 0, SMTO_NORMAL, 60, &mut r) } == 0;
         let now = parts(top, pid)?;

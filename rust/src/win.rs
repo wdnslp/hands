@@ -222,16 +222,80 @@ pub fn all_top() -> Vec<Wnd> {
 pub fn windows(pid: u32) -> Vec<Wnd> {
     all_top().into_iter().filter(|w| pid_of(*w) == pid).collect()
 }
-/// The human minimized the program: a minimized window can neither be seen nor clicked, so it comes back underneath all of his windows.
+/// One word to the layer inside a program, without a hand.
+pub fn tell(pid: u32, what: &str) -> Option<String> {
+    use std::io::{Read, Write};
+    for _ in 0..40 {
+        if let Ok(mut f) = std::fs::File::options().read(true).write(true).open(pipe_name(pid)) {
+            let mut b = [0u8; 256];
+            f.write_all(what.as_bytes()).ok()?;
+            let n = f.read(&mut b).ok()?;
+            return Some(String::from_utf8_lossy(&b[..n]).into_owned());
+        }
+        if !has_layer(pid) {
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    None
+}
+/// Out of sight by the layer: works, but is not on the screen until the human picks it in the taskbar.
+pub fn hidden(w: Wnd) -> bool {
+    let mut v = 0u32;
+    unsafe { windows_sys::Win32::Graphics::Dwm::DwmGetWindowAttribute(hwnd(w), 14, &mut v as *mut _ as _, 4) == 0 && v & 1 != 0 }
+}
+/// The human minimized the program: a minimized window can neither be drawn nor clicked, so it opens out of his sight, below all of his windows.
 pub fn wake(w: Wnd) {
     if !iconic(w) {
         return;
     }
+    tell(pid_of(w), "hide 1");
     unsafe {
         ShowWindow(hwnd(w), SW_SHOWNOACTIVATE);
         SetWindowPos(hwnd(w), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
     std::thread::sleep(std::time::Duration::from_millis(250));
+}
+/// The window everything belongs to: a dialog has an owner, which may have one too.
+pub fn root_owner(w: Wnd) -> Wnd {
+    let mut r = unsafe { GetAncestor(hwnd(w), GA_ROOT) };
+    for _ in 0..20 {
+        let o = unsafe { GetWindow(r, GW_OWNER) };
+        if o.is_null() {
+            break;
+        }
+        r = unsafe { GetAncestor(o, GA_ROOT) };
+    }
+    r as Wnd
+}
+/// Another main window of the same program, with its own work in it: one of four windows of a Chrome, say.
+pub fn sibling(w: Wnd, home: Wnd) -> bool {
+    let (r, m) = (root_owner(w), root_owner(home));
+    r != m && r != 0 && class(r) == class(m) && !title(r).is_empty()
+}
+/// A dialog of this window that another process shows: Chrome lets a helper ask for files.
+pub fn guest(top: Wnd) -> Option<Wnd> {
+    let pid = pid_of(top);
+    all_top().into_iter().find(|w| *w != top && pid_of(*w) != pid && root_owner(*w) == root_owner(top) && !iconic(*w) && !title(*w).is_empty() && rect(*w).w() > 150 && rect(*w).h() > 80)
+}
+/// Below everything else, not activated.
+pub fn sink(w: Wnd) {
+    unsafe { SetWindowPos(hwnd(w), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+}
+/// The visible windows directly inside of this one.
+pub fn children(w: Wnd) -> Vec<Wnd> {
+    let mut v = vec![];
+    let mut c = unsafe { GetWindow(hwnd(w), GW_CHILD) };
+    while !c.is_null() && v.len() < 200 {
+        if unsafe { IsWindowVisible(c) } != 0 {
+            v.push(c as Wnd);
+        }
+        c = unsafe { GetWindow(c, GW_HWNDNEXT) };
+    }
+    v
+}
+pub fn shift(w: Wnd, x: i32, y: i32) {
+    unsafe { SetWindowPos(hwnd(w), std::ptr::null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
 }
 pub fn iconic(w: Wnd) -> bool {
     unsafe { IsIconic(hwnd(w)) != 0 }
@@ -372,7 +436,8 @@ impl Drop for Process {
 }
 /// A console program must not write into the pipe this server talks to Claude through, so it gets empty standard handles.
 /// Starts exe with a ready command line, shown without taking the human's active window. No handle of ours is inherited.
-pub fn start(exe: &str, args: &str, quiet: bool) -> Result<Process, String> {
+/// early: the layer goes in before the program has done anything, so that not one of its windows is ever seen.
+pub fn start(exe: &str, args: &str, quiet: bool, unseen: bool, early: bool) -> Result<Process, String> {
     let mut cmd = wide(&format!("\"{exe}\" {args}"));
     let dir = Path::new(exe).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     let mut env: Vec<u16> = Vec::new();
@@ -382,14 +447,21 @@ pub fn start(exe: &str, args: &str, quiet: bool) -> Result<Process, String> {
             env.extend(k.encode_wide().chain([b'=' as u16]).chain(v.encode_wide()).chain([0]));
         }
         env.extend(wide("HANDS_QUIET=1"));
+        if early {
+            env.extend(wide("HANDS_HIDE=1"));
+        }
         env.push(0);
     }
     unsafe {
-        let si = STARTUPINFOW { cb: size_of::<STARTUPINFOW>() as u32, dwFlags: STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES, wShowWindow: SW_SHOWNOACTIVATE as u16, ..Default::default() };
+        let si = STARTUPINFOW { cb: size_of::<STARTUPINFOW>() as u32, dwFlags: STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES, wShowWindow: if unseen { SW_SHOWMINNOACTIVE } else { SW_SHOWNOACTIVATE } as u16, ..Default::default() };
         let mut pi = PROCESS_INFORMATION::default();
         let envp = if quiet { env.as_ptr() as _ } else { std::ptr::null() };
-        if CreateProcessW(wide(exe).as_ptr(), cmd.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, CREATE_UNICODE_ENVIRONMENT, envp, wide(&dir).as_ptr(), &si, &mut pi) == 0 {
+        if CreateProcessW(wide(exe).as_ptr(), cmd.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, CREATE_UNICODE_ENVIRONMENT | if early { CREATE_SUSPENDED } else { 0 }, envp, wide(&dir).as_ptr(), &si, &mut pi) == 0 {
             return Err(format!("Windows could not start {exe} (error {})", GetLastError()));
+        }
+        if early {
+            let _ = layer(pi.dwProcessId); // if it does not work now, the usual way follows
+            ResumeThread(pi.hThread);
         }
         CloseHandle(pi.hThread);
         Ok(Process { h: pi.hProcess, pid: pi.dwProcessId })

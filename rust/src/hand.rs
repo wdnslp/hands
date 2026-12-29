@@ -82,6 +82,10 @@ impl Hand {
     pub fn cmd(&mut self, t: &str) -> Result<String, String> {
         self.pipe.ask(t).map_err(|_| "the program has closed".to_string())
     }
+    /// The further main windows the program has opened for this hand.
+    pub fn windows(&mut self) -> Result<String, String> {
+        self.cmd(&format!("own {}", self.id))
+    }
     /// A command, then wait until the program has taken it. "busy" = somebody is dragging in this very pane, the agent waits for him.
     fn ev(&mut self, t: &str) -> Result<String, String> {
         let r = self.cmd(t)?;
